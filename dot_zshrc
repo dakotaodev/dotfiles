@@ -1,0 +1,27 @@
+# Homebrew on Apple Silicon or Intel macOS.
+if [[ -x /opt/homebrew/bin/brew ]]; then
+  eval "$(/opt/homebrew/bin/brew shellenv)"
+elif [[ -x /usr/local/bin/brew ]]; then
+  eval "$(/usr/local/bin/brew shellenv)"
+fi
+
+typeset -U path PATH
+if [[ -d /Applications/cmux.app/Contents/Resources/bin ]]; then
+  path=(/Applications/cmux.app/Contents/Resources/bin $path)
+fi
+
+export EDITOR=nvim
+export VISUAL=nvim
+
+autoload -Uz compinit
+compinit
+bindkey -e
+
+if (( $+commands[starship] )); then
+  eval "$(starship init zsh)"
+fi
+
+# Machine-specific additions stay outside chezmoi and Git.
+if [[ -r "$HOME/.zshrc.local" ]]; then
+  source "$HOME/.zshrc.local"
+fi

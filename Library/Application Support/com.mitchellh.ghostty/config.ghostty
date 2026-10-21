@@ -1,0 +1,8 @@
+keybind = shift+enter=text:\n
+shell-integration = zsh
+font-family = MesloLGS Nerd Font Mono
+theme = Catppuccin Macchiato
+background-opacity = 0.88
+cursor-style = block
+cursor-style-blink = true
+shell-integration-features = no-cursor

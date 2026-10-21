@@ -1,0 +1,14 @@
+# Keep cloud account and cluster context out of the portable prompt.
+right_format = ""
+
+[kubernetes]
+disabled = true
+
+[gcloud]
+disabled = true
+
+[aws]
+disabled = true
+
+[java]
+style = "#FC9867"
