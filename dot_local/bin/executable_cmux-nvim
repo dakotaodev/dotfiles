@@ -1,0 +1,75 @@
+#!/bin/zsh
+set -euo pipefail
+
+nvim_bin="${commands[nvim]:-}"
+if [[ -z "$nvim_bin" ]]; then
+  print -u2 "cmux-nvim: nvim is not on PATH"
+  exit 127
+fi
+
+if (( $# == 0 )); then
+  socket_key="${CMUX_WORKSPACE_ID:-default}"
+  socket="${TMPDIR:-/tmp}/cmux-nvim-${socket_key}.sock"
+  if [[ -S "$socket" ]]; then
+    exec "$nvim_bin" --server "$socket" --remote-ui
+  fi
+  exec "$nvim_bin" --listen "$socket"
+fi
+
+target="$1"
+line=""
+column=""
+
+# Accept the path:line:column form printed by coding agents.
+if [[ "$target" =~ '^(.+):([0-9]+):([0-9]+)$' ]]; then
+  target="${match[1]}"
+  line="${match[2]}"
+  column="${match[3]}"
+elif [[ "$target" =~ '^(.+):([0-9]+)$' ]]; then
+  target="${match[1]}"
+  line="${match[2]}"
+fi
+
+target="${target:A}"
+cwd="${target:h}"
+socket_key="${CMUX_WORKSPACE_ID:-default}"
+socket="${TMPDIR:-/tmp}/cmux-nvim-${socket_key}.sock"
+
+if [[ -S "$socket" ]]; then
+  args=(--server "$socket" --remote "$target")
+  if "$nvim_bin" "${args[@]}" >/dev/null 2>&1; then
+    if [[ -n "$line" ]]; then
+      [[ -n "$column" ]] || column=1
+      "$nvim_bin" --server "$socket" \
+        --remote-send "<C-\\><C-N>:call cursor($line,$column)<CR>" >/dev/null 2>&1 || true
+    fi
+    exit 0
+  fi
+fi
+
+nvim_args=(--listen "$socket")
+[[ -n "$line" ]] && nvim_args+=("+$line")
+nvim_args+=("$target")
+
+quoted_command="cd ${(q)cwd} && exec ${(q)nvim_bin}"
+for arg in "${nvim_args[@]}"; do
+  quoted_command+=" ${(q)arg}"
+done
+
+if [[ -n "${CMUX_WORKSPACE_ID:-}" ]]; then
+  cmux new-pane --type terminal --direction right --workspace "$CMUX_WORKSPACE_ID" \
+    --command "$quoted_command" --focus true >/dev/null
+else
+  cmux new-workspace --name Editor --cwd "$cwd" --command "$quoted_command" --focus true >/dev/null
+fi
+
+# Column positioning is best-effort after the server comes up.
+if [[ -n "$column" ]]; then
+  for _ in {1..20}; do
+    [[ -S "$socket" ]] && break
+    sleep 0.1
+  done
+  [[ -S "$socket" ]] && "$nvim_bin" --server "$socket" \
+    --remote-send "<C-\\><C-N>:call cursor($line,$column)<CR>" >/dev/null 2>&1 || true
+fi
+

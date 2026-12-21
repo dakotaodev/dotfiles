@@ -1,27 +1,112 @@
-# Homebrew on Apple Silicon or Intel macOS.
-if [[ -x /opt/homebrew/bin/brew ]]; then
-  eval "$(/opt/homebrew/bin/brew shellenv)"
-elif [[ -x /usr/local/bin/brew ]]; then
-  eval "$(/usr/local/bin/brew shellenv)"
-fi
-
-typeset -U path PATH
-if [[ -d /Applications/cmux.app/Contents/Resources/bin ]]; then
-  path=(/Applications/cmux.app/Contents/Resources/bin $path)
-fi
+# Interactive shell configuration. PATH initialization lives in ~/.zprofile.
 
 export EDITOR=nvim
 export VISUAL=nvim
+export PAGER=less
+export LESS='-FRX'
 
+# GUI-launched cmux sessions do not always inherit a login shell's PATH.
+# This is idempotent and avoids running `brew shellenv` a second time.
+typeset -U path PATH
+path=(
+  "$HOME/.local/bin"
+  /Applications/cmux.app/Contents/Resources/bin
+  /opt/homebrew/bin
+  /opt/homebrew/sbin
+  $path
+)
+export PATH
+
+# Homebrew and user completion functions must be on fpath before compinit.
+if [[ -d /opt/homebrew/share ]]; then
+  brew_share=/opt/homebrew/share
+elif [[ -d /usr/local/share ]]; then
+  brew_share=/usr/local/share
+else
+  brew_share=""
+fi
+[[ -n "$brew_share" ]] && fpath=("$brew_share/zsh/site-functions" $fpath)
+zmodload zsh/complist
 autoload -Uz compinit
-compinit
+
+# Rebuild the completion dump daily; use the fast cached path otherwise.
+completion_cache="${XDG_CACHE_HOME:-$HOME/.cache}/zsh"
+completion_dump="$completion_cache/zcompdump"
+mkdir -p "$completion_cache"
+if [[ ! -s "$completion_dump" ]] \
+  || [[ -n "$(find "$completion_dump" -mtime +1 -print -quit 2>/dev/null)" ]]; then
+  compinit -d "$completion_dump"
+else
+  compinit -C -d "$completion_dump"
+fi
+
 bindkey -e
+
+# Completion: menu selection, descriptions, caching, and forgiving matches.
+zstyle ':completion:*' menu select
+zstyle ':completion:*' group-name ''
+zstyle ':completion:*' verbose true
+zstyle ':completion:*:descriptions' format '%F{blue}-- %d --%f'
+zstyle ':completion:*:warnings' format '%F{red}no matches%f'
+zstyle ':completion:*' matcher-list \
+  'm:{a-z}={A-Z}' \
+  'r:|[._-]=* r:|=*' \
+  'l:|=* r:|=*'
+zstyle ':completion:*' use-cache true
+zstyle ':completion:*' cache-path "$completion_cache"
+zstyle ':completion:*:*:*:*:processes' command 'ps -u "$USER" -o pid,user,command -w'
+zstyle ':completion:*:kill:*' command 'ps -u "$USER" -o pid,user,command -w'
+
+# Shift-Tab moves backward while the completion menu is open.
+bindkey -M menuselect '^[[Z' reverse-menu-complete
+
+# Keep command history useful across concurrent cmux panes.
+HISTFILE="$HOME/.zsh_history"
+HISTSIZE=50000
+SAVEHIST=50000
+setopt append_history share_history hist_ignore_dups hist_reduce_blanks
+
+# Fuzzy history (Ctrl-R), files (Ctrl-T), and directories (Alt-C).
+export FZF_DEFAULT_OPTS="${FZF_DEFAULT_OPTS:-} \
+  --height=45% --layout=reverse --border=rounded --info=inline \
+  --color=bg+:#363a4f,bg:#24273a,spinner:#f4dbd6,hl:#ed8796 \
+  --color=fg:#cad3f5,header:#ed8796,info:#c6a0f6,pointer:#f4dbd6 \
+  --color=marker:#b7bdf8,fg+:#cad3f5,prompt:#c6a0f6,hl+:#ed8796"
+if (( $+commands[fd] )); then
+  export FZF_DEFAULT_COMMAND='fd --type f --hidden --follow --exclude .git'
+  export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
+  export FZF_ALT_C_COMMAND='fd --type d --hidden --follow --exclude .git'
+fi
+if (( $+commands[fzf] )); then
+  source <(fzf --zsh)
+fi
+
+# Inline suggestions use both history and completion results.
+if [[ -n "$brew_share" && -r "$brew_share/zsh-autosuggestions/zsh-autosuggestions.zsh" ]]; then
+  ZSH_AUTOSUGGEST_STRATEGY=(history completion)
+  ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=8'
+  source "$brew_share/zsh-autosuggestions/zsh-autosuggestions.zsh"
+fi
+
+# Up/Down search only commands matching what has already been typed.
+if [[ -n "$brew_share" && -r "$brew_share/zsh-history-substring-search/zsh-history-substring-search.zsh" ]]; then
+  source "$brew_share/zsh-history-substring-search/zsh-history-substring-search.zsh"
+  bindkey '^[[A' history-substring-search-up
+  bindkey '^[[B' history-substring-search-down
+  bindkey '^P' history-substring-search-up
+  bindkey '^N' history-substring-search-down
+fi
 
 if (( $+commands[starship] )); then
   eval "$(starship init zsh)"
 fi
 
-# Machine-specific additions stay outside chezmoi and Git.
-if [[ -r "$HOME/.zshrc.local" ]]; then
-  source "$HOME/.zshrc.local"
-fi
+[[ -r "$HOME/.config/zsh/cmux-agent-dev.zsh" ]] && source "$HOME/.config/zsh/cmux-agent-dev.zsh"
+
+# Machine-specific additions stay outside the managed setup.
+[[ -r "$HOME/.zshrc.local" ]] && source "$HOME/.zshrc.local"
+
+# Must be sourced last so every widget and alias can be highlighted correctly.
+[[ -n "$brew_share" && -r "$brew_share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh" ]] \
+  && source "$brew_share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
+

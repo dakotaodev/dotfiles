@@ -1,0 +1,239 @@
+{
+  "$schema": "https://raw.githubusercontent.com/manaflow-ai/cmux/main/web/data/cmux.schema.json",
+  "schemaVersion": 1,
+
+  "app": {
+    "appearance": "dark",
+    "preferredEditor": "{{ .chezmoi.homeDir }}/.local/bin/cmux-nvim",
+    "openSupportedFilesInCmux": false,
+    "openMarkdownInCmuxViewer": true,
+    "goToWorkspaceOrder": "recent",
+    "newWorkspacePlacement": "afterCurrent",
+    "workspaceInheritWorkingDirectory": true,
+    "warnBeforeClosingAgentSession": true,
+    "warnBeforeClosingTab": true,
+    "paneResizeStepPixels": 24
+  },
+
+  "terminal": {
+    "autoResumeAgentSessions": true,
+    "showScrollBar": false,
+    "showTextBoxOnNewTerminals": false,
+    "focusTextBoxOnNewTerminals": false,
+    "textBoxMaxLines": 12,
+    "agentHibernation": {
+      "enabled": true,
+      "idleSeconds": 600,
+      "maxLiveTerminals": 8
+    }
+  },
+
+  "browser": {
+    "openTerminalLinksInCmuxBrowser": true,
+    "hostsToOpenInEmbeddedBrowser": [
+      "localhost",
+      "127.0.0.1",
+      "*.localhost"
+    ]
+  },
+
+  "fileEditor": {
+    "wordWrap": false
+  },
+
+  "fileExplorer": {
+    "doubleClickAction": "preferredEditor"
+  },
+
+  "automation": {
+    "suppressSubagentNotifications": true
+  },
+
+  "actions": {
+    "agent.opencode": {
+      "type": "agent",
+      "agent": "opencode",
+      "title": "OpenCode Agent",
+      "subtitle": "Start an agent in the current project",
+      "shortcut": "cmd+shift+o",
+      "icon": {
+        "type": "symbol",
+        "name": "sparkles"
+      }
+    },
+
+    "workspace.agent-lab": {
+      "type": "workspace",
+      "title": "Agent Lab",
+      "subtitle": "Neovim, agent, shell, tests, and preview",
+      "restart": "ignore",
+      "newWorkspaceMenu": true,
+      "icon": {
+        "type": "symbol",
+        "name": "rectangle.3.group"
+      },
+      "workspace": {
+        "name": "Agent Lab",
+        "layout": {
+          "direction": "horizontal",
+          "split": 0.64,
+          "children": [
+            {
+              "pane": {
+                "surfaces": [
+                  {
+                    "type": "terminal",
+                    "name": "Neovim",
+                    "command": "exec $HOME/.local/bin/cmux-nvim",
+                    "focus": true
+                  }
+                ]
+              }
+            },
+            {
+              "direction": "vertical",
+              "children": [
+                {
+                  "pane": {
+                    "surfaces": [
+                      {
+                        "type": "terminal",
+                        "name": "Agent",
+                        "command": "exec opencode"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "pane": {
+                    "surfaces": [
+                      {
+                        "type": "terminal",
+                        "name": "Shell"
+                      },
+                      {
+                        "type": "terminal",
+                        "name": "Tests"
+                      },
+                      {
+                        "type": "browser",
+                        "name": "Preview",
+                        "url": "http://localhost:3000"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+
+    "workspace.worktree-agent": {
+      "type": "workspaceCommand",
+      "title": "Agent in New Worktree",
+      "subtitle": "Create an isolated branch and start OpenCode",
+      "commandName": "Agent in New Worktree",
+      "icon": {
+        "type": "symbol",
+        "name": "arrow.triangle.branch"
+      }
+    },
+
+    "reference.shortcuts": {
+      "type": "command",
+      "title": "Open Shortcut Cheat Sheet",
+      "subtitle": "cmux, Ghostty, Neovim, agents, and shell",
+      "command": "cmux markdown open $HOME/.config/cmux/CHEATSHEET.md",
+      "target": "currentTerminal",
+      "icon": {
+        "type": "symbol",
+        "name": "keyboard"
+      }
+    }
+  },
+
+  "ui": {
+    "surfaceTabBar": {
+      "buttons": [
+        "cmux.newTerminal",
+        "cmux.splitRight",
+        "cmux.splitDown",
+        "agent.opencode"
+      ]
+    },
+    "newWorkspace": {
+      "contextMenu": [
+        "workspace.agent-lab",
+        "workspace.worktree-agent",
+        {
+          "type": "separator"
+        },
+        {
+          "action": "cmux.newWorkspace",
+          "title": "Blank Workspace"
+        },
+        {
+          "action": "cmux.newBrowser",
+          "title": "Browser"
+        }
+      ]
+    }
+  },
+
+  "commands": [
+    {
+      "name": "Agent in New Worktree",
+      "description": "Create a sibling Git worktree on a new branch and start OpenCode inside it",
+      "workspace": {
+        "name": "Worktree Agent",
+        "layout": {
+          "direction": "horizontal",
+          "split": 0.62,
+          "children": [
+            {
+              "pane": {
+                "surfaces": [
+                  {
+                    "type": "terminal",
+                    "name": "Neovim",
+                    "command": "marker=\"${TMPDIR:-/tmp}/cmux-wt-${CMUX_WORKSPACE_ID:-local}\"; echo 'Waiting for isolated worktree...'; while [ ! -s \"$marker\" ]; do sleep 0.25; done; cd \"$(cat \"$marker\")\" && exec $HOME/.local/bin/cmux-nvim"
+                  }
+                ]
+              }
+            },
+            {
+              "direction": "vertical",
+              "children": [
+                {
+                  "pane": {
+                    "surfaces": [
+                      {
+                        "type": "terminal",
+                        "name": "Agent",
+                        "command": "marker=\"${TMPDIR:-/tmp}/cmux-wt-${CMUX_WORKSPACE_ID:-local}\"; echo 'Waiting for isolated worktree...'; while [ ! -s \"$marker\" ]; do sleep 0.25; done; cd \"$(cat \"$marker\")\" && exec opencode"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "pane": {
+                    "surfaces": [
+                      {
+                        "type": "terminal",
+                        "name": "Setup / Shell",
+                        "command": "marker=\"${TMPDIR:-/tmp}/cmux-wt-${CMUX_WORKSPACE_ID:-local}\"; rm -f \"$marker\"; root=$(git rev-parse --show-toplevel) || { echo 'Open this from a Git repository.'; exec \"${SHELL:-/bin/zsh}\" -l; }; stamp=$(date +%Y%m%d-%H%M%S); branch=\"agent/$stamp\"; wt=\"$(dirname \"$root\")/$(basename \"$root\")-$stamp\"; git -C \"$root\" worktree add -b \"$branch\" \"$wt\" && printf '%s\\n' \"$wt\" > \"$marker\" && cd \"$wt\"; exec \"${SHELL:-/bin/zsh}\" -l",
+                        "focus": true
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
