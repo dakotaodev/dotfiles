@@ -1,0 +1,33 @@
+# Optimized for long-lived local development and agent sessions in cmux.
+
+# Typography and color
+font-family = "MesloLGS Nerd Font Mono"
+font-size = 16
+theme = "Catppuccin Macchiato"
+minimum-contrast = 1.1
+
+# Readability without making background content compete with the terminal.
+background-opacity = 0.94
+background-blur-radius = 20
+
+# Terminal behavior
+scrollback-limit = 134217728
+mouse-hide-while-typing = true
+cursor-style = block
+cursor-style-blink = true
+
+# Required for working-directory inheritance and prompt-to-prompt navigation.
+shell-integration = zsh
+shell-integration-features = cursor,no-sudo,title,ssh-env,ssh-terminfo,path
+
+# Compact enough for split-heavy workspaces.
+window-padding-x = 8
+window-padding-y = 6
+window-padding-balance = true
+macos-titlebar-style = transparent
+
+# Agent prompt ergonomics. Existing Ghostty defaults already provide
+# Cmd+Up/Down prompt navigation, Cmd+D splits, and Cmd+Shift+Enter zoom.
+keybind = shift+enter=text:\n
+keybind = super+shift+,=reload_config
+
